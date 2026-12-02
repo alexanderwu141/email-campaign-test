@@ -10,7 +10,8 @@ SELECT
     ROUND(AVG(spend), 2)                                AS spend_among_everyone,
     ROUND(AVG(spend) FILTER (WHERE conversion = 1), 2)  AS spend_among_buyers
 FROM customers
-GROUP BY segment;
+GROUP BY segment
+ORDER BY segment;
 -- Result: Visit rate 18.28% (men's), 15.14% (women's), 10.62% (none).
 -- Conversion 1.25%, 0.88%, 0.57%. Spend per customer $1.42, $1.08, $0.65.
 -- Differences are in R2.
@@ -27,9 +28,9 @@ WITH group_metrics AS (
     FROM customers
     GROUP BY segment
 ), pairs (sort_order, comparison, group_a, group_b) AS (
-    VALUES (1, 'Womens vs none',   'Womens E-Mail',   'No E-Mail'),
-           (2, 'Mens vs none', 'Mens E-Mail', 'No E-Mail'),
-           (3, 'Womens vs Mens', 'Womens E-Mail', 'Mens E-Mail')
+    VALUES (1, 'Mens vs none',   'Mens E-Mail',   'No E-Mail'),
+           (2, 'Womens vs none', 'Womens E-Mail', 'No E-Mail'),
+           (3, 'Mens vs Womens', 'Mens E-Mail', 'Womens E-Mail')
 )
 SELECT
     p.comparison,
@@ -37,13 +38,14 @@ SELECT
     ROUND(a.conversion_rate - b.conversion_rate, 2) AS conversion_diff_pp,
     ROUND(a.spend_among_everyone - b.spend_among_everyone, 2) AS spend_among_everyone_diff,
     ROUND(a.spend_among_buyers - b.spend_among_buyers, 2) AS spend_among_buyers_diff
-FROM pairs as p
+FROM pairs AS p
 JOIN group_metrics AS a ON a.segment = p.group_a
 JOIN group_metrics AS b ON b.segment = p.group_b
 ORDER BY p.sort_order;
 -- Result: Both emails raised visits, conversion, and spend per customer vs no email.
 -- The men's email did best: +7.66 pp visits, +0.68 pp conversion, +$0.77 per customer.
 -- The women's email also did well: +4.52 pp visits, +0.31 pp conversion, +$0.42 per customer.
+-- The men's email beat the women's by +3.14 pp visits, +0.37 pp conversion, +$0.35 per customer.
 -- Spend among buyers had differences under $10. The extra revenue came mainly from more 
 -- customers buying. Significance tests in notebooks/analysis.ipynb.
 
